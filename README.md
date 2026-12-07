@@ -1,5 +1,29 @@
 # dsh-font-subset
 
+[![CI](https://github.com/Lee2277-t/dsh-font-subset/actions/workflows/ci.yml/badge.svg)](https://github.com/Lee2277-t/dsh-font-subset/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**English:** [full English README](README.en.md) · **中文:** 本页 · [Releases](https://github.com/Lee2277-t/dsh-font-subset/releases)
+
+## What it does
+
+Subset a font to the characters a page or project actually uses, and report the characters the font lacks. A 9 MB Chinese webfont becomes a few KB of `woff2`; missing glyphs are surfaced before they ship as tofu boxes.
+
+## Install
+
+```bash
+dsh plugin add github:Lee2277-t/dsh-font-subset
+```
+
+## 30-second example
+
+```text
+font_subset({ font: "C:/Windows/Fonts/simhei.ttf", text: "人工智能生成合成内容标识办法" })
+9.29 MB → 2.5 KB woff2 (-99.97%)
+```
+
+---
+
 按实际用到的字裁剪字体，并报告字体里缺哪些字。
 
 ## 为什么
