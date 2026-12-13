@@ -1,6 +1,6 @@
 {
   "name": "dsh-font-subset",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cut a font down to the characters actually used and report characters the font lacks. Turns a 9 MB Chinese font into a few KB for the page that needs it.",
   "type": "module",
   "main": "index.js",
@@ -15,6 +15,7 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "dsh": {

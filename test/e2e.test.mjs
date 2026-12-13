@@ -521,3 +521,104 @@ test('font_subset writes one smaller font per format, and a dry run writes nothi
   expectAnswer(byId.coverage, 'coverage')
   assert.equal(byId.coverage.value.startsWith('ERROR'), false)
 })
+
+// ------------------------------------------------------------------ formats
+
+// `ttf` is the name users write (Config, parameter description and README all
+// say ttf); the converter underneath only knows `truetype`. This test locks the
+// translation by checking the bytes: a real TrueType subset is a bare sfnt, not
+// a wOFF/wOF2 container, and it really lands on disk as `<base>.ttf`.
+test('font_subset maps the ttf format name to a bare TrueType subset on disk', (t) => {
+  const font = findSystemFont()
+  if (!font) {
+    t.skip('no system TrueType font available to subset')
+    return
+  }
+
+  const outDir = path.join(ROOT, 'out-ttf')
+  const text = 'The quick brown fox jumps over the lazy dog 0123456789'
+  const { byId } = runCalls([
+    { id: 'all', tool: 'font_subset', args: { font, text, outDir, formats: ['woff2', 'woff', 'ttf'] } },
+  ])
+
+  const result = byId.all
+  expectAnswer(result, 'all')
+  assert.equal(result.value.startsWith('ERROR'), false, `subset failed: ${result.value.slice(0, 300)}`)
+  assert.doesNotMatch(
+    result.value,
+    /Unsupported target format/u,
+    `the public format name leaked into subset-font: ${result.value.slice(0, 300)}`,
+  )
+
+  const base = path.basename(font, path.extname(font))
+  const sourceSize = fs.statSync(font).size
+  for (const format of ['woff2', 'woff', 'ttf']) {
+    const written = path.join(outDir, `${base}.${format}`)
+    assert.ok(fs.existsSync(written), `expected a subset at ${written}`)
+    const buf = fs.readFileSync(written)
+    assert.ok(buf.length > 0, `${format} subset is empty`)
+    assert.ok(
+      buf.length < sourceSize,
+      `a ${buf.length} byte ${format} subset is not smaller than the ${sourceSize} byte source font`,
+    )
+    const signature = buf.toString('latin1', 0, 4)
+    if (format === 'ttf') {
+      const isSfnt = ['\u0000\u0001\u0000\u0000', 'true', 'OTTO', 'ttcf'].includes(signature)
+      assert.ok(
+        isSfnt,
+        `.ttf is not a bare sfnt font (first four bytes ${JSON.stringify(signature)}); it is a compressed wrapper`,
+      )
+      assert.notEqual(signature.slice(0, 3), 'wOF', `.ttf carries a woff/woff2 container signature ${JSON.stringify(signature)}`)
+    } else {
+      const expected = format === 'woff2' ? 'wOF2' : 'wOFF'
+      assert.equal(signature, expected, `${format} output does not carry the ${expected} signature`)
+    }
+  }
+})
+
+test('font_subset reports a non-array formats value instead of throwing a TypeError', () => {
+  const font = makeSyntheticFont('formats-nonarray.ttf', [[0x41, 0x5a]])
+
+  const { byId } = runCalls([
+    { id: 'string', tool: 'font_subset', args: { font, text: 'ABC', formats: 'ttf', dryRun: true } },
+    { id: 'number', tool: 'font_subset', args: { font, text: 'ABC', formats: 42, dryRun: true } },
+  ])
+
+  for (const [id, result] of Object.entries(byId)) {
+    expectErrorReport(result, id)
+    assert.match(
+      result.value,
+      /formats 必须是数组/u,
+      `${id} should name the formats input in a readable error, got: ${result.value.slice(0, 200)}`,
+    )
+    assert.doesNotMatch(result.value, /is not a function/u, `${id} leaked a TypeError message: ${result.value.slice(0, 200)}`)
+  }
+
+  // The same guard applies when the value comes from the resolved config rather
+  // than the tool arguments (the uncooked apply(ctx) path).
+  const fromConfig = runCalls(
+    [{ id: 'config-string', tool: 'font_subset', args: { font, text: 'ABC', dryRun: true } }],
+    { useConfigSchema: false, config: { formats: 'ttf' } },
+  )
+  expectErrorReport(fromConfig.byId['config-string'], 'config-string')
+  assert.match(fromConfig.byId['config-string'].value, /formats 必须是数组/u)
+})
+
+test('font_subset says no format was specified when formats is an empty array', () => {
+  const font = makeSyntheticFont('formats-empty.ttf', [[0x41, 0x5a]])
+  const { byId } = runCalls([
+    { id: 'empty', tool: 'font_subset', args: { font, text: 'ABC', formats: [], dryRun: true } },
+  ])
+
+  expectErrorReport(byId.empty, 'empty')
+  assert.match(
+    byId.empty.value,
+    /没有指定格式/u,
+    `an empty array should be reported as no format, got: ${byId.empty.value.slice(0, 200)}`,
+  )
+  assert.doesNotMatch(
+    byId.empty.value,
+    /所有格式都失败/u,
+    'an empty formats list must not be reported as every format failing',
+  )
+})

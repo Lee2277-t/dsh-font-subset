@@ -203,6 +203,44 @@ function gatherText(args, config) {
   return { chars: [...chars], sources }
 }
 
+// ---------------------------------------------------------------- 输出格式
+
+// 对外只有 woff2 / woff / ttf 三个名字（Config、参数描述和 README 都这么写）。
+// subset-font 底层用 fontverter 转格式，它认的是 `truetype` 而不是 `ttf`：
+// 把 `ttf` 直接透传过去会得到 "Unsupported target format: ttf"，所以这里必须
+// 做一次翻译。映射只影响传给 subset-font 的 targetFormat，写出的文件名和报告
+// 里仍然是用户写的 `ttf`。默认配置是 woff2，这条路径平时不走，缺陷才一直没暴露。
+const TARGET_FORMATS = new Map([
+  ['woff2', 'woff2'],
+  ['woff', 'woff'],
+  ['ttf', 'truetype'],
+])
+
+const FORMAT_NAMES = [...TARGET_FORMATS.keys()]
+
+// 返回 { formats: [{ name, targetFormat }] } 或 { error }。
+// 空数组是"没指定格式"，必须在调用 subset-font 之前就报出来，不能落进
+// "所有格式都失败" 那句——那句看起来像字体坏了，其实只是参数没给。
+function resolveFormats(raw) {
+  if (raw === undefined || raw === null) raw = ['woff2']
+  if (!Array.isArray(raw)) {
+    return { error: `ERROR: formats 必须是数组，例如 ["woff2", "ttf"]；收到的是 ${typeof raw}。` }
+  }
+  if (raw.length === 0) {
+    return { error: `ERROR: 没有指定格式（formats 是空数组）。给至少一个：${FORMAT_NAMES.join(' / ')}。` }
+  }
+  const formats = []
+  const bad = []
+  for (const item of raw) {
+    const name = String(item).toLowerCase()
+    const targetFormat = TARGET_FORMATS.get(name)
+    if (!targetFormat) bad.push(name)
+    else formats.push({ name, targetFormat })
+  }
+  if (bad.length) return { error: `ERROR: 不支持的格式 ${bad.join(', ')}（只支持 ${FORMAT_NAMES.join(' / ')}）` }
+  return { formats }
+}
+
 // ---------------------------------------------------------------- 工具
 
 function coverageReport(fontPath, fontBuf, chars) {
@@ -245,7 +283,7 @@ function registerSubset(ctx, config) {
         },
         formats: {
           type: 'array',
-          description: '输出格式，默认用配置里的（woff2）。',
+          description: '输出格式：woff2 / woff / ttf，默认用配置里的（woff2）。',
           items: { type: 'string' },
         },
         outDir: { type: 'string', description: '输出目录，默认与源字体同目录或用配置。' },
@@ -263,11 +301,13 @@ function registerSubset(ctx, config) {
           return `ERROR: 不同字符数 ${chars.length} 超过上限 ${config.maxChars}。字符太多时子集化收益消失，请确认输入。`
         }
 
+        // 先在参数层把格式校验干净：非数组 / 空数组 / 不认识的名字都回到可读的
+        // ERROR 报告，而不是走到 subset-font 里才炸成 TypeError 或翻译不了的格式。
+        const fmt = resolveFormats(args.formats ?? (config && config.formats))
+        if (fmt.error) return fmt.error
+
         const fontBuf = fs.readFileSync(font.p)
         const cov = coverageReport(font.p, fontBuf, chars)
-        const formats = (args.formats ?? config.formats ?? ['woff2']).map((f) => String(f).toLowerCase())
-        const bad = formats.filter((f) => !['woff2', 'woff', 'ttf'].includes(f))
-        if (bad.length) return `ERROR: 不支持的格式 ${bad.join(', ')}（只支持 woff2 / woff / ttf）`
 
         // 默认不写回字体所在目录：那可能是 C:\Windows\Fonts。
         // 注意空串要当成"没设置"——?? 只挡 null/undefined，会把 "" 当成有效值。
@@ -283,15 +323,15 @@ function registerSubset(ctx, config) {
         lines.push('')
 
         const results = []
-        for (const format of formats) {
+        for (const format of fmt.formats) {
           let out
           try {
-            out = await subsetFont(fontBuf, chars.join(''), { targetFormat: format })
+            out = await subsetFont(fontBuf, chars.join(''), { targetFormat: format.targetFormat })
           } catch (e) {
-            lines.push(`  ✗ ${format}: ${e.message}`)
+            lines.push(`  ✗ ${format.name}: ${e.message}`)
             continue
           }
-          results.push({ format, size: out.length, buf: out })
+          results.push({ format: format.name, size: out.length, buf: out })
         }
 
         if (results.length === 0) return lines.concat(['', '所有格式都失败，未写出任何文件。']).join('\n')
