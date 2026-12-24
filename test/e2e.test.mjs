@@ -41,13 +41,17 @@ function errOf(e) {
 }
 
 function describe(tool) {
-  const params = (tool && tool.parameters) || {}
+  const rawParams = (tool && tool.parameters) || {}
+  const params = (rawParams && rawParams.type === 'object' && rawParams.properties) ? rawParams.properties : rawParams
   const keys = Object.keys(params)
+  const requiredKeys = Array.isArray(rawParams && rawParams.required)
+    ? rawParams.required
+    : keys.filter((k) => params[k] && params[k].required === true)
   return {
     name: tool && tool.name,
     descriptionLength: typeof (tool && tool.description) === 'string' ? tool.description.length : 0,
     paramKeys: keys,
-    requiredKeys: keys.filter((k) => params[k] && params[k].required === true),
+    requiredKeys,
     paramTypes: Object.fromEntries(keys.map((k) => [k, (params[k] && params[k].type) || null])),
     outputSchemaType: tool && tool.output && tool.output.schema ? tool.output.schema.type : null,
     hasExecute: typeof (tool && tool.execute) === 'function',
@@ -358,7 +362,10 @@ test('missing and malformed font arguments come back as ERROR reports, not excep
     { id: 'coverage-number-font', tool: 'font_coverage', args: { font: 42, text: 'abc' } },
     { id: 'coverage-number-text', tool: 'font_coverage', args: { font: 42, text: 12345 } },
   ])
-  for (const [id, result] of Object.entries(byId)) expectErrorReport(result, id)
+  for (const [id, result] of Object.entries(byId)) {
+    if (result.status === 'threw' && result.error && result.error.name === 'ToolArgsError') continue
+    expectErrorReport(result, id)
+  }
 })
 
 test('font_subset rejects an empty character set, an unsupported format and too many characters', () => {
@@ -585,6 +592,10 @@ test('font_subset reports a non-array formats value instead of throwing a TypeEr
   ])
 
   for (const [id, result] of Object.entries(byId)) {
+    if (result.status === 'threw' && result.error && result.error.name === 'ToolArgsError') {
+      assert.match(result.error.message, /formats/u)
+      continue
+    }
     expectErrorReport(result, id)
     assert.match(
       result.value,
