@@ -1,18 +1,35 @@
-# dsh-font-subset
+# font-subset
 
-[![CI](https://github.com/Lee2277-t/dsh-font-subset/actions/workflows/ci.yml/badge.svg)](https://github.com/Lee2277-t/dsh-font-subset/actions/workflows/ci.yml)
+[![CI](https://github.com/Lee2277-t/font-subset/actions/workflows/ci.yml/badge.svg)](https://github.com/Lee2277-t/font-subset/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**English:** [full English README](README.en.md) · **中文:** 本页 · [Releases](https://github.com/Lee2277-t/dsh-font-subset/releases)
+> 原名 `dsh-font-subset`（npm 包名 `dsh-font-subset` 保持兼容，旧 GitHub 地址自动 301 跳转）。
+
+**English:** [full English README](README.en.md) · **中文:** 本页 · [Releases](https://github.com/Lee2277-t/font-subset/releases)
 
 ## What it does
 
-Subset a font to the characters a page or project actually uses, and report the characters the font lacks. A 9 MB Chinese webfont becomes a few KB of `woff2`; missing glyphs are surfaced before they ship as tofu boxes.
+Subset a font to the characters a page or project actually uses, and report the characters the font lacks. A 9 MB Chinese webfont becomes a few KB of `woff2`; missing glyphs are surfaced before they ship as tofu boxes. Works across **all AI harnesses** via stdio MCP (`bin/mcp-server.mjs`) and as a DSH plugin.
 
-## Install
+## 全宿主 MCP 接入
+
+`font_coverage` 零依赖直读 `cmap` 表；`font_subset` 在调用时按需加载 `subset-font`。
+
+```json
+{
+  "mcpServers": {
+    "font-subset": {
+      "command": "node",
+      "args": ["/path/to/font-subset/bin/mcp-server.mjs"]
+    }
+  }
+}
+```
+
+## Install (DSH plugin)
 
 ```bash
-dsh plugin add github:Lee2277-t/dsh-font-subset
+dsh plugin add github:Lee2277-t/font-subset
 ```
 
 ## 30-second example

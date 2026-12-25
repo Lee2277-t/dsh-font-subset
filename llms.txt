@@ -1,0 +1,11 @@
+# font-subset
+
+> Subset fonts (woff2/woff/ttf) down to characters actually used and detect missing glyphs directly from `cmap` tables (formerly `dsh-font-subset`, npm name `dsh-font-subset` preserved). Works across **all AI harnesses** via stdio MCP (`bin/mcp-server.mjs`) and as a DeepSeek Harness (DSH) plugin.
+
+## Entrypoints
+
+- **Universal MCP Server (Antigravity / Claude Code / Codex / Cursor / OpenCode / Windsurf / Cline / DSH)**: `node bin/mcp-server.mjs`
+  - Supports stdio JSON-RPC 2.0 (NDJSON and `Content-Length` framing).
+  - Exposes `font_coverage` (zero-dependency `cmap` inspection) and `font_subset` (loads `subset-font` lazily).
+- **DSH Plugin**: `dsh plugin add github:Lee2277-t/font-subset`
+- **Tests**: `node --test "test/*.test.mjs"`

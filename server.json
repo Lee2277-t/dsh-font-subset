@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.lee2277-t/font-subset",
+  "description": "Subset fonts down to used characters and report missing glyphs from cmap tables over stdio MCP.",
+  "version": "1.1.0",
+  "repository": {
+    "url": "https://github.com/Lee2277-t/font-subset",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "dsh-font-subset",
+      "version": "1.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

@@ -1,22 +1,33 @@
-# dsh-font-subset
+# font-subset
 
-[![CI](https://github.com/Lee2277-t/dsh-font-subset/actions/workflows/ci.yml/badge.svg)](https://github.com/Lee2277-t/dsh-font-subset/actions/workflows/ci.yml)
+[![CI](https://github.com/Lee2277-t/font-subset/actions/workflows/ci.yml/badge.svg)](https://github.com/Lee2277-t/font-subset/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+> Formerly `dsh-font-subset` (npm package name `dsh-font-subset` is preserved for compatibility; GitHub redirects the old URL automatically).
 
 English | [中文](README.md)
 
 Cut a font down to the characters a page or project actually uses, and report the characters the font lacks. A 9 MB Chinese webfont becomes a few KB of `woff2` — and a glyph missing from the font is caught before it ships as a tofu box.
 
-## Why
+## Universal MCP Server (Antigravity / Claude Code / Codex / Cursor / OpenCode / DSH)
 
-Chinese webfonts are typically 5–15 MB, while a landing page may only use a few hundred characters. Subsetting is deterministic: drop the glyphs nothing references and the file shrinks accordingly. The same pass doubles as a pre-ship check, because a subsetter would otherwise discard missing glyphs silently.
+`font_coverage` parses `cmap` tables with zero dependencies; `font_subset` loads `subset-font` lazily when invoked:
 
-`font_coverage` reads the font's `cmap` table directly. It supports format 4 (BMP) and format 12 (beyond the BMP), reports undecidable cases as undecidable, and explains that `.woff` / `.woff2` inputs cannot be checked this way — their tables are compressed.
+```json
+{
+  "mcpServers": {
+    "font-subset": {
+      "command": "node",
+      "args": ["/path/to/font-subset/bin/mcp-server.mjs"]
+    }
+  }
+}
+```
 
-## Install
+## DSH Plugin Install
 
 ```bash
-dsh plugin add github:Lee2277-t/dsh-font-subset
+dsh plugin add github:Lee2277-t/font-subset
 ```
 
 Installs as a DSH bundle. The `subset-font` dependency is a WebAssembly build of HarfBuzz, so no native toolchain is needed.

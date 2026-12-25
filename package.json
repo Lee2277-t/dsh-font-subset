@@ -1,16 +1,22 @@
 {
   "name": "dsh-font-subset",
-  "version": "1.0.1",
-  "description": "Cut a font down to the characters actually used and report characters the font lacks. Turns a 9 MB Chinese font into a few KB for the page that needs it.",
+  "version": "1.1.0",
+  "description": "Cut a font down to the characters actually used and report characters the font lacks (universal stdio MCP server + DSH plugin). Turns a 9 MB Chinese font into a few KB for the page that needs it.",
   "type": "module",
+  "bin": {
+    "font-subset-mcp": "./bin/mcp-server.mjs"
+  },
   "main": "index.js",
   "exports": {
     ".": "./index.js",
+    "./subset": "./lib/subset.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
+    "bin",
+    "lib",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
@@ -46,7 +52,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lee2277-t/dsh-font-subset.git"
+    "url": "git+https://github.com/Lee2277-t/font-subset.git"
   },
   "engines": {
     "dsh": ">=0.2.1-0"
